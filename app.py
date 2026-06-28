@@ -448,18 +448,99 @@ def _t(key: str, lang: str) -> str:
     return k
 
 
-def _wikidata_player_label(english_name: str, lang: str) -> str:
+def _wikidata_qid_for_player_id(player_id: int) -> str:
+    try:
+        pid = int(player_id or 0)
+    except Exception:
+        pid = 0
+    if not pid:
+        return ""
+    cache_key = f"wikidata:nba_player_qid:{pid}"
+    cached = _cache_get(cache_key, ttl_seconds=60 * 60 * 24 * 30)
+    if isinstance(cached, str):
+        return cached
+    try:
+        query = f'SELECT ?item WHERE {{ ?item wdt:P3647 "{pid}" . }} LIMIT 1'
+        res = requests.get(
+            "https://query.wikidata.org/sparql",
+            headers={
+                "Accept": "application/sparql-results+json",
+                "User-Agent": NBA_CDN_HEADERS.get("User-Agent", "Mozilla/5.0"),
+            },
+            params={"format": "json", "query": query},
+            timeout=8,
+        )
+        if res.status_code != 200:
+            _cache_set(cache_key, "")
+            return ""
+        data = res.json()
+        bindings = (((data.get("results") or {}).get("bindings")) or [])
+        item = (((bindings[0] if bindings else {}).get("item")) or {}).get("value")
+        qid = str(item or "").rstrip("/").split("/")[-1]
+        _cache_set(cache_key, qid)
+        return qid
+    except Exception:
+        return ""
+
+
+def _wikidata_label_from_qid(qid: str, lang: str) -> str:
+    qid = str(qid or "").strip()
+    code = (lang or "").strip().lower()
+    if not qid or code not in {"zh-hans", "zh-hant"}:
+        return ""
+    try:
+        ent = requests.get(
+            "https://www.wikidata.org/w/api.php",
+            headers={"User-Agent": NBA_CDN_HEADERS.get("User-Agent", "Mozilla/5.0")},
+            params={
+                "action": "wbgetentities",
+                "format": "json",
+                "ids": qid,
+                "props": "labels|sitelinks",
+                "languages": f"{code}|zh",
+            },
+            timeout=8,
+        ).json()
+        entity = ((ent.get("entities") or {}).get(qid) or {})
+        labels = (entity.get("labels") or {})
+        label = str(((labels.get(code) or {}).get("value") or "")).strip()
+        if not label:
+            label = str(((labels.get("zh") or {}).get("value") or "")).strip()
+            if label:
+                label = _zh_wiki_variant_title(label, code)
+        if not label:
+            sitelinks = entity.get("sitelinks") or {}
+            zh_title = str((((sitelinks.get("zhwiki") or {}).get("title")) or "")).strip()
+            if zh_title:
+                label = _zh_wiki_variant_title(zh_title, code)
+        return label
+    except Exception:
+        return ""
+
+
+def _wikidata_player_label(english_name: str, lang: str, player_id: int | None = None) -> str:
     name = (english_name or "").strip()
     if not name:
         return ""
     code = (lang or "").strip().lower()
     if code not in {"zh-hans", "zh-hant"}:
         return ""
-    cache_key = f"wikidata:player:{code}:{name.lower()}"
+    pid = 0
+    try:
+        pid = int(player_id or 0)
+    except Exception:
+        pid = 0
+    cache_key = f"wikidata:player:{code}:id:{pid}:{name.lower()}" if pid else f"wikidata:player:{code}:{name.lower()}"
     cached = _cache_get(cache_key, ttl_seconds=60 * 60 * 24 * 30)
     if isinstance(cached, str):
         return cached
     try:
+        if pid:
+            qid = _wikidata_qid_for_player_id(pid)
+            if qid:
+                label = _wikidata_label_from_qid(qid, code)
+                _cache_set(cache_key, label)
+                return label
         search = requests.get(
             "https://www.wikidata.org/w/api.php",
             headers={"User-Agent": NBA_CDN_HEADERS.get("User-Agent", "Mozilla/5.0")},
@@ -485,29 +566,7 @@ def _wikidata_player_label(english_name: str, lang: str) -> str:
         if not qid:
             _cache_set(cache_key, "")
             return ""
-
-        ent = requests.get(
-            "https://www.wikidata.org/w/api.php",
-            headers={"User-Agent": NBA_CDN_HEADERS.get("User-Agent", "Mozilla/5.0")},
-            params={
-                "action": "wbgetentities",
-                "format": "json",
-                "ids": qid,
-                "props": "labels|sitelinks",
-                "languages": f"{code}|zh",
-            },
-            timeout=8,
-        ).json()
-        entity = ((ent.get("entities") or {}).get(qid) or {})
-        labels = (entity.get("labels") or {})
-        label = str(((labels.get(code) or {}).get("value") or "")).strip()
-        if not label:
-            label = str(((labels.get("zh") or {}).get("value") or "")).strip()
-        if not label:
-            sitelinks = entity.get("sitelinks") or {}
-            zh_title = str((((sitelinks.get("zhwiki") or {}).get("title")) or "")).strip()
-            if zh_title:
-                label = _zh_wiki_variant_title(zh_title, code)
+        label = _wikidata_label_from_qid(qid, code)
         _cache_set(cache_key, label)
         return label
     except Exception:
@@ -602,7 +661,7 @@ def _inject_i18n():
             if lookup_budget["left"] > 0 and fallback:
                 lookup_budget["left"] -= 1
                 wikilang = "zh-hans" if lang == "zh-Hans" else "zh-hant"
-                label = _wikidata_player_label(fallback, wikilang)
+                label = _wikidata_player_label(fallback, wikilang, pid)
                 if label:
                     _cache_set(cache_key, label)
                     return label
