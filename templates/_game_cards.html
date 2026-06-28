@@ -1,0 +1,36 @@
+{% for game in games %}
+{% if game.game_id %}
+<a href="/game/{{ game.game_id }}" class="score-card-link">
+{% endif %}
+    <div class="score-card">
+        <div class="score-header {{ game.status.lower() }}">{{ game.status }}</div>
+        <div class="game-teams">
+            <div class="team-row">
+                <div class="team-info">
+                    {% if game.away_logo %}
+                    <img class="team-logo team-logo-mini" src="{{ game.away_logo }}" alt="{{ game.away_abbrev }} logo" loading="lazy" decoding="async" width="28" height="28">
+                    {% endif %}
+                    <span class="team-abbrev">{{ game.away_abbrev }}</span>
+                    <span class="team-name">{{ team_name(game.away_id, game.away_team) }}</span>
+                </div>
+                <span class="team-score">{{ game.away_score }}</span>
+            </div>
+            <div class="team-row">
+                <div class="team-info">
+                    {% if game.home_logo %}
+                    <img class="team-logo team-logo-mini" src="{{ game.home_logo }}" alt="{{ game.home_abbrev }} logo" loading="lazy" decoding="async" width="28" height="28">
+                    {% endif %}
+                    <span class="team-abbrev">{{ game.home_abbrev }}</span>
+                    <span class="team-name">{{ team_name(game.home_id, game.home_team) }}</span>
+                </div>
+                <span class="team-score">{{ game.home_score }}</span>
+            </div>
+        </div>
+        {% if game.local_time %}
+        <div class="quarter">{{ game.local_time }}</div>
+        {% endif %}
+    </div>
+{% if game.game_id %}
+</a>
+{% endif %}
+{% endfor %}

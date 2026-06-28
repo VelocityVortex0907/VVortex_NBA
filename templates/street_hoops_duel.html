@@ -1,0 +1,525 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('games.street_hoops_duel.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="arcade-game">
+    <div class="container">
+        <div class="nav-buttons">
+            <a href="/games" class="back-btn">← {{ t('games.back_to_games') }}</a>
+        </div>
+
+        <div class="game-play-header">
+            <h1>{{ t('games.street_hoops_duel.title') }}</h1>
+            <p class="muted">{{ t('games.street_hoops_duel.subtitle') }}</p>
+        </div>
+
+        <div class="arcade-panel">
+            <div class="arcade-hud">
+                <div class="arcade-pill">
+                    <span class="arcade-pill-k">{{ t('games.duel.p1') }}</span>
+                    <span class="arcade-pill-v" id="duel-score-p1">0</span>
+                </div>
+                <div class="arcade-pill">
+                    <span class="arcade-pill-k">{{ t('games.duel.time') }}</span>
+                    <span class="arcade-pill-v" id="duel-time">60</span>
+                </div>
+                <div class="arcade-pill">
+                    <span class="arcade-pill-k">{{ t('games.duel.p2') }}</span>
+                    <span class="arcade-pill-v" id="duel-score-p2">0</span>
+                </div>
+                <div class="arcade-buttons">
+                    <button type="button" class="btn btn-small btn-secondary" id="duel-mode-ai">{{ t('games.duel.mode_ai') }}</button>
+                    <button type="button" class="btn btn-small btn-secondary" id="duel-mode-2p">{{ t('games.duel.mode_2p') }}</button>
+                    <button type="button" class="btn btn-small" id="duel-start">{{ t('games.duel.start') }}</button>
+                    <button type="button" class="btn btn-small btn-secondary" id="duel-restart">{{ t('games.duel.restart') }}</button>
+                </div>
+            </div>
+
+            <div class="arcade-instructions">
+                <div class="arcade-instructions-title">{{ t('games.duel.controls_title') }}</div>
+                <div class="arcade-instructions-body" id="duel-controls">{{ t('games.duel.controls_body_ai') }}</div>
+            </div>
+
+            <div class="arcade-canvas-wrap">
+                <canvas id="duel-canvas" width="960" height="540"></canvas>
+                <div class="arcade-toast" id="duel-toast" aria-live="polite"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    (function () {
+        var canvas = document.getElementById('duel-canvas');
+        var scoreP1El = document.getElementById('duel-score-p1');
+        var scoreP2El = document.getElementById('duel-score-p2');
+        var timeEl = document.getElementById('duel-time');
+        var startBtn = document.getElementById('duel-start');
+        var restartBtn = document.getElementById('duel-restart');
+        var modeAiBtn = document.getElementById('duel-mode-ai');
+        var mode2pBtn = document.getElementById('duel-mode-2p');
+        var controlsEl = document.getElementById('duel-controls');
+        var toastEl = document.getElementById('duel-toast');
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext('2d');
+
+        var mode = 'ai';
+        var running = false;
+        var last = 0;
+        var scoreP1 = 0;
+        var scoreP2 = 0;
+        var timeLeft = 60;
+        var timerId = null;
+        var winTarget = 12;
+
+        function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+
+        function setToast(msg) {
+            if (!toastEl) return;
+            toastEl.textContent = msg || '';
+            toastEl.classList.toggle('show', Boolean(msg));
+            if (msg) {
+                window.clearTimeout(setToast._t || 0);
+                setToast._t = window.setTimeout(function () { toastEl.classList.remove('show'); }, 900);
+            }
+        }
+
+        var keys = {};
+        window.addEventListener('keydown', function (e) {
+            keys[e.key] = true;
+            if (e.key === ' ' || e.code === 'Space') e.preventDefault();
+        }, { passive: false });
+        window.addEventListener('keyup', function (e) { keys[e.key] = false; });
+
+        function resize() {
+            var wrap = canvas.parentElement;
+            if (!wrap) return;
+            var w = Math.max(320, Math.min(1100, wrap.clientWidth));
+            var h = Math.round(w * 9 / 16);
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        var court = {
+            w: canvas.width,
+            h: canvas.height,
+            floorY: canvas.height - 68
+        };
+
+        function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+        function dist(ax, ay, bx, by) { var dx = ax - bx; var dy = ay - by; return Math.sqrt(dx * dx + dy * dy); }
+
+        var p1 = { x: 260, y: court.floorY, w: 42, h: 66, vx: 0, vy: 0, color: '#00e5ff', face: 1, super: 0, dashCd: 0, stealCd: 0, lastTapL: 0, lastTapR: 0 };
+        var p2 = { x: 700, y: court.floorY, w: 42, h: 66, vx: 0, vy: 0, color: '#ff3dff', face: -1, super: 0, dashCd: 0, stealCd: 0, lastTapL: 0, lastTapR: 0 };
+
+        var hoopL = { x: 110, y: 170, r: 26 };
+        var hoopR = { x: canvas.width - 110, y: 170, r: 26 };
+
+        var ball = { x: p1.x, y: p1.y - 34, r: 11, vx: 0, vy: 0, owner: 1, lastY: 0, lastX: 0, lastOwner: 1, spin: 0 };
+        var jumpCd = 0;
+
+        function setMode(next) {
+            mode = next;
+            if (controlsEl) {
+                controlsEl.textContent = (mode === 'ai') ? '{{ t("games.duel.controls_body_ai") }}' : '{{ t("games.duel.controls_body_2p") }}';
+            }
+            if (modeAiBtn) modeAiBtn.classList.toggle('is-active', mode === 'ai');
+            if (mode2pBtn) mode2pBtn.classList.toggle('is-active', mode === '2p');
+        }
+
+        function stop() {
+            running = false;
+            if (timerId) {
+                window.clearInterval(timerId);
+                timerId = null;
+            }
+            setToast('{{ t("games.duel.done") }}');
+        }
+
+        function endGame() {
+            running = false;
+            if (timerId) {
+                window.clearInterval(timerId);
+                timerId = null;
+            }
+            if (scoreP1 > scoreP2) setToast('{{ t("games.duel.win_p1") }}');
+            else if (scoreP2 > scoreP1) setToast('{{ t("games.duel.win_p2") }}');
+            else setToast('{{ t("games.duel.tie") }}');
+        }
+
+        function begin() {
+            if (running) return;
+            running = true;
+            last = nowMs();
+            if (timerId) window.clearInterval(timerId);
+            timerId = window.setInterval(function () {
+                if (!running) return;
+                timeLeft = Math.max(0, timeLeft - 1);
+                timeEl.textContent = String(timeLeft);
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+            if (modeAiBtn) modeAiBtn.disabled = true;
+            if (mode2pBtn) mode2pBtn.disabled = true;
+            setToast('{{ t("games.duel.go") }}');
+            requestAnimationFrame(loop);
+        }
+
+        function resetAll() {
+            scoreP1 = 0;
+            scoreP2 = 0;
+            timeLeft = 60;
+            scoreP1El.textContent = '0';
+            scoreP2El.textContent = '0';
+            timeEl.textContent = String(timeLeft);
+            p1.x = 260; p1.y = court.floorY; p1.vx = 0; p1.vy = 0; p1.face = 1; p1.super = 0; p1.dashCd = 0; p1.stealCd = 0;
+            p2.x = 700; p2.y = court.floorY; p2.vx = 0; p2.vy = 0; p2.face = -1; p2.super = 0; p2.dashCd = 0; p2.stealCd = 0;
+            ball.x = p1.x; ball.y = p1.y - 34; ball.vx = 0; ball.vy = 0; ball.owner = 1; ball.lastOwner = 1; ball.lastY = ball.y; ball.lastX = ball.x; ball.spin = 0;
+            setToast('{{ t("games.duel.ready") }}');
+        }
+
+        function onGround(p) { return p.y >= court.floorY - 0.01; }
+
+        function tryDash(p, dir, t) {
+            if (p.dashCd > 0) return;
+            var key = (dir < 0) ? 'lastTapL' : 'lastTapR';
+            var prev = p[key] || 0;
+            p[key] = t;
+            if (t - prev <= 260 && onGround(p)) {
+                p.vx += dir * 560;
+                p.dashCd = 0.75;
+                p.super = clamp(p.super + 8, 0, 100);
+            }
+        }
+
+        function attemptSteal(att, def) {
+            if (att.stealCd > 0) return false;
+            att.stealCd = 0.55;
+            var d = dist(att.x, att.y - att.h * 0.5, def.x, def.y - def.h * 0.5);
+            if (d > 70) return false;
+            if (ball.owner !== (def === p1 ? 1 : 2)) return false;
+            if (Math.random() < 0.55) {
+                ball.owner = (att === p1 ? 1 : 2);
+                ball.lastOwner = ball.owner;
+                ball.vx = att.vx * 0.1;
+                ball.vy = -6;
+                att.super = clamp(att.super + 12, 0, 100);
+                setToast('{{ t("games.duel.steal") }}');
+                return true;
+            }
+            return false;
+        }
+
+        function shoot(owner, isSuper) {
+            if (!running) return;
+            if (ball.owner !== owner) return;
+            var shooter = owner === 1 ? p1 : p2;
+            var target = owner === 1 ? hoopR : hoopL;
+            var dx = (target.x - shooter.x);
+            var base = isSuper ? 12.8 : 10.6;
+            var sx = clamp(dx / 120, -6.4, 6.4);
+            ball.lastOwner = owner;
+            ball.owner = 0;
+            ball.vx = sx * (isSuper ? 1.28 : 1.0);
+            ball.vy = -base;
+            ball.spin = (Math.random() * 2 - 1) * (isSuper ? 1.8 : 1.0);
+            if (isSuper) shooter.super = 0;
+        }
+
+        function aiTick(dt) {
+            if (mode !== 'ai') return;
+            var t = nowMs() / 1000;
+            var desire = 0;
+            var targetX = (ball.owner === 2) ? hoopL.x + 120 : ball.owner === 1 ? ball.x : ball.x;
+            if (Math.abs(targetX - p2.x) > 22) desire = (targetX > p2.x) ? 1 : -1;
+            p2.vx += desire * 520 * dt;
+            if (onGround(p2) && Math.random() < 0.015 && Math.abs(ball.x - p2.x) < 130) {
+                p2.vy = -11.2;
+            }
+            if (ball.owner === 2) {
+                var canShoot = Math.abs(p2.x - hoopL.x) < 250 && onGround(p2);
+                if (canShoot && Math.random() < 0.03) {
+                    shoot(2, p2.super >= 100 && Math.random() < 0.45);
+                }
+            } else if (ball.owner === 1) {
+                if (Math.abs(p2.x - p1.x) < 70 && Math.random() < 0.03) {
+                    attemptSteal(p2, p1);
+                }
+            }
+            if (Math.random() < 0.01) {
+                tryDash(p2, (desire >= 0) ? 1 : -1, t);
+            }
+        }
+
+        function update(dt) {
+            var t = nowMs() / 1000;
+            p1.dashCd = Math.max(0, p1.dashCd - dt);
+            p2.dashCd = Math.max(0, p2.dashCd - dt);
+            p1.stealCd = Math.max(0, p1.stealCd - dt);
+            p2.stealCd = Math.max(0, p2.stealCd - dt);
+
+            var m1 = 0;
+            if (keys['a'] || keys['A']) m1 -= 1;
+            if (keys['d'] || keys['D']) m1 += 1;
+            if (m1) p1.face = m1;
+            p1.vx += m1 * 760 * dt;
+            p1.vx *= (onGround(p1) ? 0.88 : 0.95);
+            p1.x += p1.vx * dt;
+            p1.x = clamp(p1.x, 60, canvas.width - 60);
+            if (onGround(p1) && (keys['w'] || keys['W'])) p1.vy = -11.8;
+
+            if (mode === '2p') {
+                var m2 = 0;
+                if (keys['ArrowLeft']) m2 -= 1;
+                if (keys['ArrowRight']) m2 += 1;
+                if (m2) p2.face = m2;
+                p2.vx += m2 * 760 * dt;
+                p2.vx *= (onGround(p2) ? 0.88 : 0.95);
+                p2.x += p2.vx * dt;
+                p2.x = clamp(p2.x, 60, canvas.width - 60);
+                if (onGround(p2) && keys['ArrowUp']) p2.vy = -11.8;
+            } else {
+                aiTick(dt);
+                p2.vx *= (onGround(p2) ? 0.9 : 0.96);
+                p2.x += p2.vx * dt;
+                p2.x = clamp(p2.x, 60, canvas.width - 60);
+            }
+
+            p1.vy += 24 * dt;
+            p2.vy += 24 * dt;
+            p1.y += p1.vy;
+            p2.y += p2.vy;
+            if (p1.y >= court.floorY) { p1.y = court.floorY; p1.vy = 0; }
+            if (p2.y >= court.floorY) { p2.y = court.floorY; p2.vy = 0; }
+
+            if ((keys['a'] || keys['A']) && !keys._p1L) tryDash(p1, -1, t);
+            if ((keys['d'] || keys['D']) && !keys._p1R) tryDash(p1, 1, t);
+            keys._p1L = keys['a'] || keys['A'];
+            keys._p1R = keys['d'] || keys['D'];
+
+            if (mode === '2p') {
+                if (keys['ArrowLeft'] && !keys._p2L) tryDash(p2, -1, t);
+                if (keys['ArrowRight'] && !keys._p2R) tryDash(p2, 1, t);
+                keys._p2L = keys['ArrowLeft'];
+                keys._p2R = keys['ArrowRight'];
+            }
+
+            if ((keys['b'] || keys['B'] || keys['x'] || keys['X']) && ball.owner === 1) {
+                if (!keys._p1Shoot) shoot(1, false);
+                keys._p1Shoot = true;
+            } else {
+                keys._p1Shoot = false;
+            }
+            if ((keys['v'] || keys['V'] || keys['z'] || keys['Z']) && ball.owner === 1) {
+                if (!keys._p1Super && p1.super >= 100) shoot(1, true);
+                keys._p1Super = true;
+            } else {
+                keys._p1Super = false;
+            }
+            if (keys['s'] || keys['S']) {
+                if (!keys._p1Steal) attemptSteal(p1, p2);
+                keys._p1Steal = true;
+            } else {
+                keys._p1Steal = false;
+            }
+
+            if (mode === '2p') {
+                if ((keys['l'] || keys['L']) && ball.owner === 2) {
+                    if (!keys._p2Shoot) shoot(2, false);
+                    keys._p2Shoot = true;
+                } else {
+                    keys._p2Shoot = false;
+                }
+                if ((keys['k'] || keys['K']) && ball.owner === 2) {
+                    if (!keys._p2Super && p2.super >= 100) shoot(2, true);
+                    keys._p2Super = true;
+                } else {
+                    keys._p2Super = false;
+                }
+                if (keys['ArrowDown']) {
+                    if (!keys._p2Steal) attemptSteal(p2, p1);
+                    keys._p2Steal = true;
+                } else {
+                    keys._p2Steal = false;
+                }
+            }
+
+            var push = dist(p1.x, p1.y - p1.h * 0.5, p2.x, p2.y - p2.h * 0.5);
+            if (push < 46) {
+                var mid = (p1.x + p2.x) * 0.5;
+                p1.x = mid - 23;
+                p2.x = mid + 23;
+                p1.vx *= 0.82;
+                p2.vx *= 0.82;
+            }
+
+            ball.lastY = ball.y;
+            ball.lastX = ball.x;
+            if (ball.owner === 1) {
+                ball.x = p1.x + p1.face * 16;
+                ball.y = p1.y - 32 + Math.sin(t * 18) * 2;
+                p1.super = clamp(p1.super + dt * 10, 0, 100);
+            } else if (ball.owner === 2) {
+                ball.x = p2.x + p2.face * 16;
+                ball.y = p2.y - 32 + Math.sin(t * 18) * 2;
+                p2.super = clamp(p2.super + dt * 10, 0, 100);
+            } else {
+                ball.vy += 22.5 * dt;
+                ball.x += ball.vx * 60 * dt;
+                ball.y += ball.vy * 20 * dt;
+                ball.vx += ball.spin * dt * 10;
+                ball.vx *= 0.995;
+
+                if (ball.y >= court.floorY - 6) {
+                    ball.y = court.floorY - 6;
+                    ball.vy *= -0.42;
+                    ball.vx *= 0.88;
+                    if (Math.abs(ball.vy) < 1.1) {
+                        var d1 = dist(ball.x, ball.y, p1.x, p1.y - 30);
+                        var d2 = dist(ball.x, ball.y, p2.x, p2.y - 30);
+                        if (d1 < 64 && d1 < d2) { ball.owner = 1; ball.lastOwner = 1; }
+                        else if (d2 < 64) { ball.owner = 2; ball.lastOwner = 2; }
+                    }
+                }
+            }
+
+            var scoredR = (ball.lastY < hoopR.y) && (ball.y >= hoopR.y) && dist(ball.x, ball.y, hoopR.x, hoopR.y) < (hoopR.r - 2);
+            var scoredL = (ball.lastY < hoopL.y) && (ball.y >= hoopL.y) && dist(ball.x, ball.y, hoopL.x, hoopL.y) < (hoopL.r - 2);
+
+            if (scoredR && ball.lastOwner === 1) {
+                scoreP1 += 2;
+                scoreP1El.textContent = String(scoreP1);
+                p1.super = clamp(p1.super + 25, 0, 100);
+                setToast('{{ t("games.duel.scored") }}');
+                ball.owner = 2;
+                ball.lastOwner = 2;
+                ball.vx = 0;
+                ball.vy = 0;
+                ball.x = p2.x;
+                ball.y = p2.y - 34;
+            } else if (scoredL && ball.lastOwner === 2) {
+                scoreP2 += 2;
+                scoreP2El.textContent = String(scoreP2);
+                p2.super = clamp(p2.super + 25, 0, 100);
+                setToast('{{ t("games.duel.scored") }}');
+                ball.owner = 1;
+                ball.lastOwner = 1;
+                ball.vx = 0;
+                ball.vy = 0;
+                ball.x = p1.x;
+                ball.y = p1.y - 34;
+            }
+
+            if (ball.y > canvas.height + 140 || ball.x < -160 || ball.x > canvas.width + 160) {
+                setToast('{{ t("games.duel.miss") }}');
+                ball.owner = ball.lastOwner || 1;
+                if (ball.owner === 2) { ball.x = p2.x; ball.y = p2.y - 34; }
+                else { ball.owner = 1; ball.x = p1.x; ball.y = p1.y - 34; }
+                ball.vx = 0; ball.vy = 0;
+            }
+
+            if ((scoreP1 >= winTarget || scoreP2 >= winTarget) && running) {
+                endGame();
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            var grd = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grd.addColorStop(0, 'rgba(9, 14, 40, 0.96)');
+            grd.addColorStop(1, 'rgba(5, 8, 26, 0.98)');
+            ctx.fillStyle = grd;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.fillRect(80, 80, canvas.width - 160, canvas.height - 160);
+
+            ctx.strokeStyle = 'rgba(255, 199, 44, 0.65)';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(canvas.width * 0.5, court.floorY, 120, Math.PI, 0);
+            ctx.stroke();
+
+            function drawHoop(h, side) {
+                ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+                ctx.lineWidth = 10;
+                ctx.beginPath();
+                ctx.moveTo(h.x - 44, h.y - 26);
+                ctx.lineTo(h.x + 44, h.y - 26);
+                ctx.stroke();
+
+                ctx.strokeStyle = side === 'l' ? 'rgba(0, 229, 255, 0.85)' : 'rgba(255, 61, 255, 0.85)';
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            drawHoop(hoopL, 'l');
+            drawHoop(hoopR, 'r');
+
+            function drawPlayer(p, label) {
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 14;
+                ctx.fillRect(p.x - p.w * 0.5, p.y - p.h, p.w, p.h);
+                ctx.shadowBlur = 0;
+
+                var barW = 74;
+                var barH = 7;
+                var sx = p.x - barW * 0.5;
+                var sy = p.y - p.h - 16;
+                ctx.fillStyle = 'rgba(255,255,255,0.15)';
+                ctx.fillRect(sx, sy, barW, barH);
+                ctx.fillStyle = 'rgba(167, 255, 0, 0.95)';
+                ctx.fillRect(sx, sy, barW * (p.super / 100), barH);
+            }
+
+            drawPlayer(p1);
+            drawPlayer(p2);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.shadowColor = 'rgba(255,255,255,0.35)';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            ctx.font = '700 14px Helvetica, Arial, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('{{ t("games.duel.hint") }}', 20, canvas.height - 22);
+        }
+
+        function loop(ts) {
+            if (!running) return;
+            var t = ts || nowMs();
+            var dt = Math.min(0.033, Math.max(0.001, (t - last) / 1000));
+            last = t;
+            update(dt);
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        function restart() {
+            resetAll();
+            if (modeAiBtn) modeAiBtn.disabled = false;
+            if (mode2pBtn) mode2pBtn.disabled = false;
+            begin();
+        }
+
+        setMode('ai');
+        resetAll();
+        draw();
+
+        if (modeAiBtn) modeAiBtn.addEventListener('click', function () { setMode('ai'); });
+        if (mode2pBtn) mode2pBtn.addEventListener('click', function () { setMode('2p'); });
+        if (startBtn) startBtn.addEventListener('click', begin);
+        if (restartBtn) restartBtn.addEventListener('click', restart);
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('page.standings.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="standings">
+    <div class="container">
+        <h1>{{ t('standings.title') }}</h1>
+        
+        <div class="conference-standings">
+            <div class="standings-column">
+                <h2>{{ t('conference.east') }}</h2>
+                <table class="standings-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t('standings.team') }}</th>
+                            <th>{{ t('standings.w') }}</th>
+                            <th>{{ t('standings.l') }}</th>
+                            <th>{{ t('standings.pct') }}</th>
+                            <th>{{ t('standings.gb') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for team in teams.eastern %}
+                        <tr>
+                            <td><a href="/team/{{ team.team_id }}">{{ team_name(team.team_id, team.name) }}</a></td>
+                            <td>{{ team.wins }}</td>
+                            <td>{{ team.losses }}</td>
+                            <td>{{ '%.3f'|format(team.pct) }}</td>
+                            <td>{{ team.gb }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="standings-column">
+                <h2>{{ t('conference.west') }}</h2>
+                <table class="standings-table">
+                    <thead>
+                        <tr>
+                            <th>{{ t('standings.team') }}</th>
+                            <th>{{ t('standings.w') }}</th>
+                            <th>{{ t('standings.l') }}</th>
+                            <th>{{ t('standings.pct') }}</th>
+                            <th>{{ t('standings.gb') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for team in teams.western %}
+                        <tr>
+                            <td><a href="/team/{{ team.team_id }}">{{ team_name(team.team_id, team.name) }}</a></td>
+                            <td>{{ team.wins }}</td>
+                            <td>{{ team.losses }}</td>
+                            <td>{{ '%.3f'|format(team.pct) }}</td>
+                            <td>{{ team.gb }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}NBA{% endblock %}</title>
+    <script>
+        (function () {
+            var THEME_CACHE_KEY = 'theme:sunrise-cache:v1';
+
+            function getDateKey(date) {
+                return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+            }
+
+            function getFallbackSunrise(now) {
+                return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 6, 0, 0, 0);
+            }
+
+            function getEveningBoundary(now) {
+                return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 0, 0, 0);
+            }
+
+            function getCachedSunrise(now) {
+                try {
+                    var raw = localStorage.getItem(THEME_CACHE_KEY);
+                    if (!raw) return null;
+                    var parsed = JSON.parse(raw);
+                    if (!parsed || parsed.date !== getDateKey(now) || !parsed.sunrise) return null;
+                    var sunrise = new Date(parsed.sunrise);
+                    if (Number.isNaN(sunrise.getTime())) return null;
+                    return sunrise;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function setThemeByTime(sunrise, now) {
+                var current = now || new Date();
+                var dayStarts = sunrise || getFallbackSunrise(current);
+                var nightStarts = getEveningBoundary(current);
+                var isDay = current >= dayStarts && current < nightStarts;
+                document.documentElement.classList.toggle('theme-day', isDay);
+                document.documentElement.classList.toggle('theme-night', !isDay);
+                return isDay;
+            }
+
+            window.__nbaTheme = {
+                cacheKey: THEME_CACHE_KEY,
+                getDateKey: getDateKey,
+                getFallbackSunrise: getFallbackSunrise,
+                getCachedSunrise: getCachedSunrise,
+                setThemeByTime: setThemeByTime
+            };
+
+            setThemeByTime(getCachedSunrise(new Date()), new Date());
+        })();
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="logo">
+                <svg class="nba-logo" width="30" height="30" viewBox="0 0 60 60" aria-hidden="true" focusable="false">
+                    <defs>
+                        <linearGradient id="nbaMarkBg" x1="0" x2="1" y1="0" y2="0">
+                            <stop offset="0" stop-color="#ef4444" stop-opacity="0.95"></stop>
+                            <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.12"></stop>
+                            <stop offset="1" stop-color="#3b82f6" stop-opacity="0.95"></stop>
+                        </linearGradient>
+                        <linearGradient id="nbaMarkStroke" x1="0" x2="1" y1="0" y2="0">
+                            <stop offset="0" stop-color="#00e5ff" stop-opacity="0.9"></stop>
+                            <stop offset="1" stop-color="#ff3dff" stop-opacity="0.9"></stop>
+                        </linearGradient>
+                    </defs>
+                    <rect x="6" y="6" width="48" height="48" rx="12" fill="url(#nbaMarkBg)" stroke="url(#nbaMarkStroke)" stroke-width="2"></rect>
+                    <path d="M18 44C25 35 35 27 42 16" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-linecap="round"></path>
+                    <path d="M20 18C30 20 40 30 42 40" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2" stroke-linecap="round"></path>
+                    <text x="30" y="38" text-anchor="middle" font-size="18" font-weight="900" fill="#ffffff" style="letter-spacing:1px">NBA</text>
+                </svg>
+                <span class="logo-word">NBA</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="/" class="{% if request.path == '/' %}active{% endif %}">{{ t('nav.home') }}</a></li>
+                <li><a href="/teams" class="{% if request.path.startswith('/team') or request.path.startswith('/teams') %}active{% endif %}">{{ t('nav.teams') }}</a></li>
+                <li><a href="/standings" class="{% if request.path.startswith('/standings') %}active{% endif %}">{{ t('nav.standings') }}</a></li>
+                <li><a href="/games" class="{% if request.path.startswith('/games') %}active{% endif %}">{{ t('nav.games_trivia') }}</a></li>
+                <li class="lang-item">
+                    <div class="lang-switcher" id="lang-switcher">
+                        <button type="button" class="lang-trigger" id="lang-trigger" aria-haspopup="true" aria-expanded="false" aria-label="{{ t('nav.language') }}">
+                            <span class="lang-trigger-text">{{ supported_langs.get(current_lang, 'English') }}</span>
+                            <span class="lang-trigger-chevron">▾</span>
+                        </button>
+                        <div class="lang-menu" id="lang-menu" aria-hidden="true">
+                            {% for code, name in supported_langs.items() %}
+                            <a class="lang-option{% if code == current_lang %} active{% endif %}" href="#" data-lang="{{ code }}">{{ name }}</a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    {% if current_lang != "en" %}
+    <div class="lang-recommend-overlay is-hidden" id="lang-recommend" role="dialog" aria-modal="true" aria-labelledby="lang-recommend-title">
+        <div class="lang-recommend-card">
+            <h2 id="lang-recommend-title">{{ t('lang.recommend.title') }}</h2>
+            <p class="muted">{{ t('lang.recommend.body') }}</p>
+            <div class="lang-recommend-actions">
+                <button type="button" class="btn btn-small btn-secondary" id="lang-recommend-continue">{{ t('lang.recommend.continue') }}</button>
+                <button type="button" class="btn btn-small" id="lang-recommend-switch">{{ t('lang.recommend.switch_en') }}</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 NBA. {{ t('footer.disclaimer') }}</p>
+        </div>
+    </footer>
+
+    <script>
+        window.addEventListener('load', function () {
+            function applyTimeTheme(sunriseOverride) {
+                var now = new Date();
+                var themeApi = window.__nbaTheme;
+                if (!themeApi) return;
+                var sunrise = sunriseOverride || themeApi.getCachedSunrise(now) || themeApi.getFallbackSunrise(now);
+                themeApi.setThemeByTime(sunrise, now);
+            }
+
+            function fetchSunriseAndApply() {
+                var themeApi = window.__nbaTheme;
+                if (!themeApi || !navigator.geolocation) {
+                    applyTimeTheme();
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(function (position) {
+                    var lat = position.coords.latitude;
+                    var lng = position.coords.longitude;
+                    var url = 'https://api.sunrise-sunset.org/json?formatted=0&lat=' + encodeURIComponent(lat) + '&lng=' + encodeURIComponent(lng);
+
+                    fetch(url)
+                        .then(function (response) { return response.json(); })
+                        .then(function (data) {
+                            var sunriseValue = data && data.results ? data.results.sunrise : null;
+                            var sunrise = sunriseValue ? new Date(sunriseValue) : null;
+                            if (!sunrise || Number.isNaN(sunrise.getTime())) {
+                                applyTimeTheme();
+                                return;
+                            }
+                            try {
+                                localStorage.setItem(themeApi.cacheKey, JSON.stringify({
+                                    date: themeApi.getDateKey(new Date()),
+                                    sunrise: sunrise.toISOString()
+                                }));
+                            } catch (e) { }
+                            applyTimeTheme(sunrise);
+                        })
+                        .catch(function () {
+                            applyTimeTheme();
+                        });
+                }, function () {
+                    applyTimeTheme();
+                }, {
+                    enableHighAccuracy: false,
+                    timeout: 8000,
+                    maximumAge: 21600000
+                });
+            }
+
+            applyTimeTheme();
+            fetchSunriseAndApply();
+            window.setInterval(applyTimeTheme, 60000);
+
+            setTimeout(function () {
+                document.body.classList.add('bg-ready');
+            }, 50);
+
+            var sw = document.getElementById('lang-switcher');
+            var trigger = document.getElementById('lang-trigger');
+            var menu = document.getElementById('lang-menu');
+            if (!sw || !trigger || !menu) return;
+
+            function closeMenu() {
+                trigger.setAttribute('aria-expanded', 'false');
+                menu.setAttribute('aria-hidden', 'true');
+                sw.classList.remove('open');
+            }
+
+            function openMenu() {
+                trigger.setAttribute('aria-expanded', 'true');
+                menu.setAttribute('aria-hidden', 'false');
+                sw.classList.add('open');
+            }
+
+            trigger.addEventListener('click', function () {
+                var expanded = trigger.getAttribute('aria-expanded') === 'true';
+                if (expanded) closeMenu();
+                else openMenu();
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!sw.contains(e.target)) closeMenu();
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeMenu();
+            });
+
+            var options = menu.querySelectorAll('.lang-option');
+            options.forEach(function (a) {
+                a.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var lang = a.getAttribute('data-lang') || 'en';
+                    var nextUrl = location.pathname + location.search;
+                    location.href = '/set-lang?lang=' + encodeURIComponent(lang) + '&next=' + encodeURIComponent(nextUrl);
+                });
+            });
+
+            var lr = document.getElementById('lang-recommend');
+            var lrContinue = document.getElementById('lang-recommend-continue');
+            var lrSwitch = document.getElementById('lang-recommend-switch');
+            var lrKey = 'hint:english-recommended:v1';
+            function hideLangRecommend() {
+                if (!lr) return;
+                lr.classList.add('is-hidden');
+            }
+            function showLangRecommend() {
+                if (!lr) return;
+                lr.classList.remove('is-hidden');
+            }
+            if (lr) {
+                var dismissed = false;
+                try {
+                    dismissed = localStorage.getItem(lrKey) === '1';
+                } catch (e) { }
+                if (!dismissed) {
+                    showLangRecommend();
+                }
+                if (lrContinue) {
+                    lrContinue.addEventListener('click', function () {
+                        try { localStorage.setItem(lrKey, '1'); } catch (e) { }
+                        hideLangRecommend();
+                    });
+                }
+                if (lrSwitch) {
+                    lrSwitch.addEventListener('click', function () {
+                        try { localStorage.setItem(lrKey, '1'); } catch (e) { }
+                        var nextUrl = location.pathname + location.search;
+                        location.href = '/set-lang?lang=en&next=' + encodeURIComponent(nextUrl);
+                    });
+                }
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') hideLangRecommend();
+                });
+            }
+        });
+    </script>
+</body>
+</html>

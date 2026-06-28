@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('page.game.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="game-detail">
+    <div class="container">
+        <div class="nav-buttons">
+            <a href="/" class="back-btn">← {{ t('common.back_to_scores') }}</a>
+        </div>
+
+        {% if error %}
+        <div class="game-header">
+            <div class="game-title">{{ t('game.title') }} {{ game_id }}</div>
+            <div class="game-subtitle">{{ error }}</div>
+        </div>
+        {% else %}
+            <div class="game-title">
+                {% if game.away.logo %}
+                <img class="team-logo team-logo-game" src="{{ game.away.logo }}" alt="{{ game.away.tricode }} logo" loading="lazy" decoding="async" width="40" height="40">
+                {% endif %}
+                {{ game.away.tricode }} @ {{ game.home.tricode }}
+                {% if game.home.logo %}
+                <img class="team-logo team-logo-game" src="{{ game.home.logo }}" alt="{{ game.home.tricode }} logo" loading="lazy" decoding="async" width="40" height="40">
+                {% endif %}
+            </div>
+            <div class="game-subtitle">{{ game.status }}</div>
+        </div>
+
+        <div class="boxscore-section">
+            <h2>{{ team_name(game.away.id, game.away.name) }}{% if game.away.score is not none %} — {{ game.away.score }}{% endif %}</h2>
+            <table class="boxscore-table">
+                <thead>
+                    <tr>
+                        <th>{{ t('box.player') }}</th>
+                        <th>{{ t('box.pos') }}</th>
+                        <th class="num">MIN</th>
+                        <th class="num">FG</th>
+                        <th class="num">3PT</th>
+                        <th class="num">FT</th>
+                        <th class="num">REB</th>
+                        <th class="num">AST</th>
+                        <th class="num">STL</th>
+                        <th class="num">BLK</th>
+                        <th class="num">TOV</th>
+                        <th class="num">PF</th>
+                        <th class="num">PTS</th>
+                        <th class="num">+/-</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in game.away.players %}
+                    <tr>
+                        <td>{{ player_name(p.player_id, p.name) }}</td>
+                        <td>{{ p.position }}</td>
+                        <td class="num">{{ p.minutes }}</td>
+                        <td class="num">{{ p.fg }}</td>
+                        <td class="num">{{ p.fg3 }}</td>
+                        <td class="num">{{ p.ft }}</td>
+                        <td class="num">{{ p.reb }}</td>
+                        <td class="num">{{ p.ast }}</td>
+                        <td class="num">{{ p.stl }}</td>
+                        <td class="num">{{ p.blk }}</td>
+                        <td class="num">{{ p.tov }}</td>
+                        <td class="num">{{ p.pf }}</td>
+                        <td class="num">{{ p.pts }}</td>
+                        <td class="num">{{ p.plus_minus }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="boxscore-section">
+            <h2>{{ team_name(game.home.id, game.home.name) }}{% if game.home.score is not none %} — {{ game.home.score }}{% endif %}</h2>
+            <table class="boxscore-table">
+                <thead>
+                    <tr>
+                        <th>{{ t('box.player') }}</th>
+                        <th>{{ t('box.pos') }}</th>
+                        <th class="num">MIN</th>
+                        <th class="num">FG</th>
+                        <th class="num">3PT</th>
+                        <th class="num">FT</th>
+                        <th class="num">REB</th>
+                        <th class="num">AST</th>
+                        <th class="num">STL</th>
+                        <th class="num">BLK</th>
+                        <th class="num">TOV</th>
+                        <th class="num">PF</th>
+                        <th class="num">PTS</th>
+                        <th class="num">+/-</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in game.home.players %}
+                    <tr>
+                        <td>{{ player_name(p.player_id, p.name) }}</td>
+                        <td>{{ p.position }}</td>
+                        <td class="num">{{ p.minutes }}</td>
+                        <td class="num">{{ p.fg }}</td>
+                        <td class="num">{{ p.fg3 }}</td>
+                        <td class="num">{{ p.ft }}</td>
+                        <td class="num">{{ p.reb }}</td>
+                        <td class="num">{{ p.ast }}</td>
+                        <td class="num">{{ p.stl }}</td>
+                        <td class="num">{{ p.blk }}</td>
+                        <td class="num">{{ p.tov }}</td>
+                        <td class="num">{{ p.pf }}</td>
+                        <td class="num">{{ p.pts }}</td>
+                        <td class="num">{{ p.plus_minus }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

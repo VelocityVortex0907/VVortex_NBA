@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('page.home.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="container">
+        <h1>NBA</h1>
+        <p>{{ t('home.subtitle') }}</p>
+    </div>
+</section>
+
+<section class="box-scores">
+    <div class="container">
+        <div class="section-header">
+            <h2>{{ t('section.scores') }}</h2>
+        </div>
+        <div class="scores-grid">
+            {% if no_games %}
+            <div class="score-card">
+                <div class="score-header">{{ t('home.no_games_today') }}</div>
+                <div class="game-teams">
+                    <div class="team-row">
+                        <div class="team-info">
+                            <span class="team-name">{{ t('home.next_up') }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% for game in next_games %}
+            {% if game.game_id %}
+            <a href="/game/{{ game.game_id }}" class="score-card-link">
+            {% endif %}
+                <div class="score-card">
+                    <div class="score-header {{ game.status.lower() }}">{{ game.status }}</div>
+                    <div class="game-teams">
+                        <div class="team-row">
+                            <div class="team-info">
+                                {% if game.away_logo %}
+                                <img class="team-logo team-logo-mini" src="{{ game.away_logo }}" alt="{{ game.away_abbrev }} logo" loading="lazy" decoding="async" width="28" height="28">
+                                {% endif %}
+                                <span class="team-abbrev">{{ game.away_abbrev }}</span>
+                                <span class="team-name">{{ game.away_team }}</span>
+                            </div>
+                            <span class="team-score">{{ game.away_score }}</span>
+                        </div>
+                        <div class="team-row">
+                            <div class="team-info">
+                                {% if game.home_logo %}
+                                <img class="team-logo team-logo-mini" src="{{ game.home_logo }}" alt="{{ game.home_abbrev }} logo" loading="lazy" decoding="async" width="28" height="28">
+                                {% endif %}
+                                <span class="team-abbrev">{{ game.home_abbrev }}</span>
+                                <span class="team-name">{{ game.home_team }}</span>
+                            </div>
+                            <span class="team-score">{{ game.home_score }}</span>
+                        </div>
+                    </div>
+                    {% if game.notes %}
+                    <div class="quarter">{{ game.notes }}</div>
+                    {% endif %}
+                    {% if game.local_time %}
+                    <div class="quarter">{{ game.local_time }}</div>
+                    {% endif %}
+                </div>
+            {% if game.game_id %}
+            </a>
+            {% endif %}
+            {% endfor %}
+            {% else %}
+            {% for game in games %}
+            {% if game.game_id %}
+            <a href="/game/{{ game.game_id }}" class="score-card-link">
+            {% endif %}
+                <div class="score-card">
+                    <div class="score-header {{ game.status.lower() }}">{{ game.status }}</div>
+                    <div class="game-teams">
+                        <div class="team-row">
+                            <div class="team-info">
+                                {% if game.away_logo %}
+                                <img class="team-logo team-logo-mini" src="{{ game.away_logo }}" alt="{{ game.away_abbrev }} logo" loading="lazy" decoding="async" width="28" height="28">
+                                {% endif %}
+                                <span class="team-abbrev">{{ game.away_abbrev }}</span>
+                                <span class="team-name">{{ game.away_team }}</span>
+                            </div>
+                            <span class="team-score">{{ game.away_score }}</span>
+                        </div>
+                        <div class="team-row">
+                            <div class="team-info">
+                                {% if game.home_logo %}
+                                <img class="team-logo team-logo-mini" src="{{ game.home_logo }}" alt="{{ game.home_abbrev }} logo" loading="lazy" decoding="async" width="28" height="28">
+                                {% endif %}
+                                <span class="team-abbrev">{{ game.home_abbrev }}</span>
+                                <span class="team-name">{{ game.home_team }}</span>
+                            </div>
+                            <span class="team-score">{{ game.home_score }}</span>
+                        </div>
+                    </div>
+                    {% if game.notes %}
+                    <div class="quarter">{{ game.notes }}</div>
+                    {% endif %}
+                    {% if game.local_time %}
+                    <div class="quarter">{{ game.local_time }}</div>
+                    {% endif %}
+                </div>
+            {% if game.game_id %}
+            </a>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+        </div>
+
+        {% if previous_games %}
+        {% set previous_view_date = previous_games[0].local_date if previous_games and previous_games[0].local_date else '' %}
+        <div class="section-header spaced">
+            <h2>{{ t('section.previous_games') }}</h2>
+            {% if previous_view_date %}
+            <a href="/scores?date={{ previous_view_date }}" class="view-all">{{ t('common.view_day') }} →</a>
+            {% endif %}
+        </div>
+        <div class="scores-grid" id="previous-games-grid">
+            {% set games = previous_games %}
+            {% include "_game_cards.html" %}
+        </div>
+        {% if previous_games_cursor %}
+        <div class="previous-games-more">
+            <button type="button" class="btn btn-small" id="previous-games-load" data-cursor="{{ previous_games_cursor }}">{{ t('common.load_more') }}</button>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</section>
+
+<section class="video-section">
+    <div class="container">
+        <div class="section-header">
+            <h2>{{ t('section.news') }}</h2>
+            <a href="https://www.nba.com/news" class="view-all" target="_blank" rel="noopener">{{ t('common.view_all') }} →</a>
+        </div>
+        <div class="video-grid">
+            {% if news %}
+            {% for n in news %}
+            <a class="video-card" href="/news/{{ n.id }}">
+                <div class="video-thumbnail">
+                    {% if n.image %}
+                    <img src="{{ n.image }}" alt="{{ n.title }}" class="video-thumb-img">
+                    {% endif %}
+                </div>
+                <h4>{{ n.title }}</h4>
+            </a>
+            {% endfor %}
+            {% else %}
+            <div class="video-card">
+                <div class="video-thumbnail"></div>
+                <h4>{{ t('news.unavailable') }}</h4>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<script>
+    (function () {
+        var btn = document.getElementById('previous-games-load');
+        var grid = document.getElementById('previous-games-grid');
+        if (!btn || !grid) return;
+
+        function setBusy(isBusy) {
+            if (!btn) return;
+            btn.disabled = isBusy;
+            btn.textContent = isBusy ? '{{ t("common.loading") }}' : '{{ t("common.load_more") }}';
+        }
+
+        btn.addEventListener('click', function () {
+            var cursor = btn.getAttribute('data-cursor') || '';
+            if (!cursor) return;
+            setBusy(true);
+            fetch('/api/previous-games?cursor=' + encodeURIComponent(cursor) + '&limit=12', { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var html = (data && data.html) ? String(data.html) : '';
+                    if (html) grid.insertAdjacentHTML('beforeend', html);
+                    var nextCursor = (data && data.next_cursor) ? String(data.next_cursor) : '';
+                    if (nextCursor) {
+                        btn.setAttribute('data-cursor', nextCursor);
+                        setBusy(false);
+                    } else {
+                        btn.remove();
+                    }
+                })
+                .catch(function () { setBusy(false); });
+        });
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ team_name(team.team_id, team.name) }} - NBA{% endblock %}
+
+{% block content %}
+<section class="team-detail" style="--team-primary: {{ team.team_primary }}; --team-secondary: {{ team.team_secondary }}; --team-primary-rgb: {{ team.team_primary_rgb }}; --team-secondary-rgb: {{ team.team_secondary_rgb }};">
+    <div class="container">
+        <a href="/teams" class="back-btn">← {{ t('common.back_to_all_teams') }}</a>
+        
+        <div class="team-header">
+            <img src="{{ team.logo }}" alt="{{ team_name(team.team_id, team.name) }}" class="team-logo-large">
+            <div class="team-info">
+                <h1>{{ team_name(team.team_id, team.name) }}</h1>
+                <div class="team-meta">
+                    <span>{{ conference_name(team.conference) }} • {{ division_name(team.division) }} {{ t('common.division') }}</span>
+                    <span>{{ t('team.record') }}: {{ team.record }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="roster-section">
+            <h2>{{ t('team.roster') }}</h2>
+            <div class="roster-grid">
+                {% for player in team.roster %}
+                <a href="/player/{{ player.player_id }}" class="player-card">
+                    {% if player.image %}
+                    <img src="{{ player.image }}" alt="{{ player_name(player.player_id, player.name) }}" class="player-img">
+                    {% endif %}
+                    <div class="player-number">#{{ player.number }}</div>
+                    <h3>{{ player_name(player.player_id, player.name) }}</h3>
+                    <p class="player-position">{{ position_name(player.position) }}</p>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

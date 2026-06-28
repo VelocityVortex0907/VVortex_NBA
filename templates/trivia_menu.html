@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('trivia.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="trivia-menu">
+    <div class="container">
+        <div class="nav-buttons">
+            <a href="/games" class="back-btn">← {{ t('games.back_to_games') }}</a>
+        </div>
+
+        <div class="game-play-header">
+            <h1>{{ t('trivia.title') }}</h1>
+            <p class="muted">{{ t('trivia.subtitle') }}</p>
+        </div>
+
+        <div class="trivia-grid">
+            <a class="trivia-option-card" href="/games/nba-trivia/alphabet" aria-label="{{ t('trivia.menu.alpha.title') }}">
+                <div class="trivia-option-inner">
+                    <div class="trivia-option-title">{{ t('trivia.menu.alpha.title') }}</div>
+                    <div class="trivia-option-subtitle">{{ t('trivia.menu.alpha.subtitle') }}</div>
+                    <div class="trivia-option-cta">{{ t('trivia.menu.choose') }} →</div>
+                </div>
+            </a>
+            <a class="trivia-option-card" href="/games/nba-trivia/number" aria-label="{{ t('trivia.menu.number.title') }}">
+                <div class="trivia-option-inner">
+                    <div class="trivia-option-title">{{ t('trivia.menu.number.title') }}</div>
+                    <div class="trivia-option-subtitle">{{ t('trivia.menu.number.subtitle') }}</div>
+                    <div class="trivia-option-cta">{{ t('trivia.menu.choose') }} →</div>
+                </div>
+            </a>
+        </div>
+
+        <div class="section-header spaced">
+            <h2>{{ t('trivia.menu.official.title') }}</h2>
+        </div>
+        <p class="muted">{{ t('trivia.menu.official.subtitle') }}</p>
+
+        <div class="trivia-grid">
+            <a class="trivia-option-card" href="/games/nba-play-iq" aria-label="{{ t('trivia.menu.iq.title') }}">
+                <div class="trivia-option-inner">
+                    <div class="trivia-option-title">{{ t('trivia.menu.iq.title') }}</div>
+                    <div class="trivia-option-subtitle">{{ t('trivia.menu.iq.subtitle') }}</div>
+                    <div class="trivia-option-cta">{{ t('games.play_now') }} →</div>
+                </div>
+            </a>
+            <a class="trivia-option-card" href="/games/nba-play-full-court-guess" aria-label="{{ t('trivia.menu.full_court.title') }}">
+                <div class="trivia-option-inner">
+                    <div class="trivia-option-title">{{ t('trivia.menu.full_court.title') }}</div>
+                    <div class="trivia-option-subtitle">{{ t('trivia.menu.full_court.subtitle') }}</div>
+                    <div class="trivia-option-cta">{{ t('games.play_now') }} →</div>
+                </div>
+            </a>
+            <a class="trivia-option-card" href="/games/nba-play-hoop-connect" aria-label="{{ t('trivia.menu.hoop_connect.title') }}">
+                <div class="trivia-option-inner">
+                    <div class="trivia-option-title">{{ t('trivia.menu.hoop_connect.title') }}</div>
+                    <div class="trivia-option-subtitle">{{ t('trivia.menu.hoop_connect.subtitle') }}</div>
+                    <div class="trivia-option-cta">{{ t('games.play_now') }} →</div>
+                </div>
+            </a>
+            <a class="trivia-option-card" href="/games/nba-play-rank" aria-label="{{ t('trivia.menu.rank.title') }}">
+                <div class="trivia-option-inner">
+                    <div class="trivia-option-title">{{ t('trivia.menu.rank.title') }}</div>
+                    <div class="trivia-option-subtitle">{{ t('trivia.menu.rank.subtitle') }}</div>
+                    <div class="trivia-option-cta">{{ t('games.play_now') }} →</div>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

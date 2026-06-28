@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('page.scores.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="box-scores">
+    <div class="container">
+        <div class="section-header">
+            <h2>{{ t('section.scores') }}</h2>
+            <a href="/" class="view-all">{{ t('nav.home') }} →</a>
+        </div>
+
+        <form method="get" action="/scores" class="scores-filter">
+            <label class="scores-label" for="date">{{ t('scores.date') }}</label>
+            <input class="scores-date" type="date" id="date" name="date" value="{{ date }}">
+            <button class="scores-btn" type="submit">{{ t('common.go') }}</button>
+        </form>
+
+        {% if recent_dates %}
+        <div class="date-strip">
+            {% for d in recent_dates %}
+            <a class="date-chip{% if d.date == date %} active{% endif %}" href="/scores?date={{ d.date }}">{{ d.label }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="scores-grid">
+            {% for game in games %}
+            {% if game.game_id %}
+            <a href="/game/{{ game.game_id }}" class="score-card-link">
+            {% endif %}
+                <div class="score-card">
+                    <div class="score-header {{ game.status.lower() }}">{{ game.status }}</div>
+                    <div class="game-teams">
+                        <div class="team-row">
+                            <div class="team-info">
+                                {% if game.away_logo %}
+                                <img class="team-logo team-logo-mini" src="{{ game.away_logo }}" alt="{{ game.away_abbrev }} logo" loading="lazy" decoding="async" width="28" height="28">
+                                {% endif %}
+                                <span class="team-abbrev">{{ game.away_abbrev }}</span>
+                                <span class="team-name">{{ game.away_team }}</span>
+                            </div>
+                            <span class="team-score">{{ game.away_score }}</span>
+                        </div>
+                        <div class="team-row">
+                            <div class="team-info">
+                                {% if game.home_logo %}
+                                <img class="team-logo team-logo-mini" src="{{ game.home_logo }}" alt="{{ game.home_abbrev }} logo" loading="lazy" decoding="async" width="28" height="28">
+                                {% endif %}
+                                <span class="team-abbrev">{{ game.home_abbrev }}</span>
+                                <span class="team-name">{{ game.home_team }}</span>
+                            </div>
+                            <span class="team-score">{{ game.home_score }}</span>
+                        </div>
+                    </div>
+                    {% if game.local_time %}
+                    <div class="quarter">{{ game.local_time }}</div>
+                    {% endif %}
+                </div>
+            {% if game.game_id %}
+            </a>
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        {% if not games %}
+        <div class="empty-note">{{ t('scores.empty') }}</div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

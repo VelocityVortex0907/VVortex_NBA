@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t(game.title_key) }} - NBA{% endblock %}
+
+{% block content %}
+<section class="game-play">
+    <div class="container">
+        <div class="nav-buttons">
+            <a href="/games" class="back-btn">← {{ t('games.back_to_games') }}</a>
+        </div>
+
+        <div class="game-play-header">
+            <h1>{{ t(game.title_key) }}</h1>
+            {% if game.subtitle_key %}
+            <p class="muted">{{ t(game.subtitle_key) }}</p>
+            {% endif %}
+            {% if game.slug == 'basketball-legends-2022' %}
+            <p class="muted">
+                {{ t('games.credit_prefix') }}
+                <a class="credit-link" href="https://madpuffers.com" target="_blank" rel="noopener">{{ t('games.credit_madpuffers') }}</a>
+            </p>
+            {% endif %}
+        </div>
+
+        <div class="game-actions">
+            <button type="button" class="btn btn-small" id="game-fullscreen">{{ t('games.fullscreen') }}</button>
+            {% if game.slug == 'basketball-legends-2022' %}
+            <button type="button" class="btn btn-small btn-secondary" id="bl-howto">{{ t('games.how_to_play') }}</button>
+            {% endif %}
+            <a class="btn btn-small btn-secondary" href="{{ game.iframe_src }}" target="_blank" rel="noopener">{{ t('games.open_new_tab') }}</a>
+        </div>
+
+        {% if game.slug.startswith('nba-play-') %}
+        <div class="game-embed-note">
+            <p class="muted">{{ t('games.embed_note') }}</p>
+        </div>
+        {% endif %}
+
+        <div class="game-frame" id="game-frame">
+            {% if game.slug == 'basketball-legends-2022' %}
+            <iframe
+                src="{{ game.iframe_src }}"
+                title="{{ t(game.title_key) }}"
+                loading="lazy"
+                sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+                allow="fullscreen"
+                allowfullscreen
+            ></iframe>
+            <div class="game-tutorial-overlay" id="bl-tutorial" role="dialog" aria-modal="true" aria-labelledby="bl-tutorial-title">
+                <div class="game-tutorial-card">
+                    <h2 id="bl-tutorial-title">{{ t('games.tutorial.title') }}</h2>
+                    <p class="muted">{{ t('games.tutorial.subtitle') }}</p>
+                    <div class="game-tutorial-section">
+                        <div class="game-tutorial-kicker">{{ t('games.tutorial.controls_title') }}</div>
+                        <ul class="game-tutorial-list">
+                            <li>{{ t('games.tutorial.controls_p1') }}</li>
+                            <li>{{ t('games.tutorial.controls_p2') }}</li>
+                        </ul>
+                        <p class="muted">{{ t('games.tutorial.mobile') }}</p>
+                        <p class="muted">{{ t('games.tutorial.tip') }}</p>
+                    </div>
+                    <div class="game-tutorial-actions">
+                        <label class="game-tutorial-checkbox">
+                            <input type="checkbox" id="bl-tutorial-hide">
+                            <span>{{ t('games.tutorial.dont_show_again') }}</span>
+                        </label>
+                        <div class="game-tutorial-buttons">
+                            <button type="button" class="btn btn-small btn-secondary" id="bl-tutorial-close">{{ t('games.tutorial.close') }}</button>
+                            <button type="button" class="btn btn-small" id="bl-tutorial-start">{{ t('games.tutorial.start') }}</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <iframe
+                src="{{ game.iframe_src }}"
+                title="{{ t(game.title_key) }}"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+                sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-modals"
+                allow="fullscreen"
+                allowfullscreen
+            ></iframe>
+            {% endif %}
+        </div>
+
+        {% if game.slug == 'basketball-legends-2022' %}
+        <section class="game-controls-panel" aria-labelledby="game-controls-title">
+            <div class="game-controls-card">
+                <div class="game-controls-header">
+                    <div>
+                        <div class="game-tutorial-kicker">{{ t('games.tutorial.controls_title') }}</div>
+                        <h2 id="game-controls-title">{{ t('games.tutorial.title') }}</h2>
+                    </div>
+                    <span class="game-controls-pill">{{ t('games.controls.always_visible') }}</span>
+                </div>
+                <ul class="game-controls-list">
+                    <li>{{ t('games.tutorial.controls_p1') }}</li>
+                    <li>{{ t('games.tutorial.controls_p2') }}</li>
+                </ul>
+                <div class="game-controls-notes">
+                    <p class="muted">{{ t('games.tutorial.mobile') }}</p>
+                    <p class="muted">{{ t('games.tutorial.tip') }}</p>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+    (function () {
+        var btn = document.getElementById('game-fullscreen');
+        var frame = document.getElementById('game-frame');
+        if (btn && frame) {
+            function req(el) {
+                if (el.requestFullscreen) return el.requestFullscreen();
+                if (el.webkitRequestFullscreen) return el.webkitRequestFullscreen();
+                if (el.mozRequestFullScreen) return el.mozRequestFullScreen();
+                if (el.msRequestFullscreen) return el.msRequestFullscreen();
+            }
+
+            btn.addEventListener('click', function () {
+                req(frame);
+            });
+        }
+
+        var tutorial = document.getElementById('bl-tutorial');
+        var howtoBtn = document.getElementById('bl-howto');
+        var startBtn = document.getElementById('bl-tutorial-start');
+        var closeBtn = document.getElementById('bl-tutorial-close');
+        var hideCb = document.getElementById('bl-tutorial-hide');
+        var storageKey = 'tutorial:basketball-legends-2022:v1';
+        var startOnly = false;
+
+        function showTutorial() {
+            if (!tutorial) return;
+            tutorial.classList.remove('compact');
+            tutorial.classList.remove('is-hidden');
+        }
+
+        function hideTutorial() {
+            if (!tutorial) return;
+            tutorial.classList.add('is-hidden');
+        }
+
+        if (tutorial) {
+            try {
+                if (localStorage.getItem(storageKey) === '1') {
+                    startOnly = true;
+                }
+            } catch (e) { }
+
+            if (startOnly) {
+                tutorial.classList.add('compact');
+            }
+
+            if (howtoBtn) {
+                howtoBtn.addEventListener('click', function () {
+                    showTutorial();
+                });
+            }
+
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function () {
+                    hideTutorial();
+                });
+            }
+
+            if (startBtn) {
+                startBtn.addEventListener('click', function () {
+                    try {
+                        if (hideCb && hideCb.checked) {
+                            localStorage.setItem(storageKey, '1');
+                        }
+                    } catch (e) { }
+                    hideTutorial();
+                    if (frame) {
+                        var ifr = frame.querySelector('iframe');
+                        if (ifr && ifr.focus) ifr.focus();
+                    }
+                });
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    hideTutorial();
+                }
+            });
+        }
+    })();
+</script>
+{% endblock %}

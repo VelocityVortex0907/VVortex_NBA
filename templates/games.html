@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('nav.games_trivia') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="games">
+    <div class="container">
+        <div class="section-header">
+            <h2>{{ t('nav.games_trivia') }}</h2>
+        </div>
+
+        <div class="games-grid">
+            {% for g in games %}
+            <a class="game-card" href="{{ g.href }}">
+                <div class="game-card-inner">
+                    {% if g.thumb %}
+                    <div class="game-card-thumb">
+                        <img src="{{ g.thumb }}" alt="{{ t(g.title_key) }}" loading="lazy" decoding="async">
+                    </div>
+                    {% else %}
+                    <div class="game-card-thumb game-card-thumb-empty"></div>
+                    {% endif %}
+                    <div class="game-card-title">{{ t(g.title_key) }}</div>
+                    {% if g.subtitle_key %}
+                    <div class="game-card-subtitle">{{ t(g.subtitle_key) }}</div>
+                    {% endif %}
+                    <div class="game-card-cta">{{ t('games.play_now') }} →</div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

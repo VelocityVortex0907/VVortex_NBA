@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('trivia.menu.number.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="trivia-game">
+    <div class="container">
+        <div class="nav-buttons">
+            <a href="/games/nba-trivia" class="back-btn">← {{ t('trivia.menu.back') }}</a>
+        </div>
+
+        <div class="game-play-header">
+            <h1>{{ t('trivia.menu.number.title') }}</h1>
+            <p class="muted">{{ t('trivia.menu.number.subtitle') }}</p>
+        </div>
+
+        <div class="trivia-card">
+            <div class="trivia-status">
+                <div class="trivia-pill" aria-label="{{ t('trivia.number.current_number') }}">
+                    <span class="trivia-pill-label">{{ t('trivia.number.number') }}</span>
+                    <span class="trivia-pill-value" id="num-current">23</span>
+                </div>
+                <div class="trivia-pill" aria-label="{{ t('trivia.score') }}">
+                    <span class="trivia-pill-label">{{ t('trivia.score') }}</span>
+                    <span class="trivia-pill-value" id="num-score">0</span>
+                </div>
+            </div>
+
+            <form class="trivia-form" id="num-form">
+                <label class="trivia-label" for="num-guess">{{ t('trivia.number.prompt') }}</label>
+                <div class="trivia-row">
+                    <input id="num-guess" class="trivia-input" type="text" autocomplete="off" inputmode="text" placeholder="{{ t('trivia.number.placeholder') }}">
+                    <button class="btn btn-small" type="submit" id="num-submit">{{ t('trivia.number.submit') }}</button>
+                    <button class="btn btn-small btn-secondary" type="button" id="num-skip">{{ t('trivia.skip') }}</button>
+                </div>
+                <div class="trivia-feedback" id="num-feedback" aria-live="polite"></div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+    (function () {
+        var currentEl = document.getElementById('num-current');
+        var scoreEl = document.getElementById('num-score');
+        var guessEl = document.getElementById('num-guess');
+        var feedbackEl = document.getElementById('num-feedback');
+        var skipBtn = document.getElementById('num-skip');
+        var form = document.getElementById('num-form');
+
+        var number = 23;
+        var score = 0;
+        var used = {};
+
+        function setFeedback(type, msg) {
+            feedbackEl.className = 'trivia-feedback ' + type;
+            feedbackEl.textContent = msg || '';
+        }
+
+        function pickRandomNumber() {
+            var pool = [0,1,2,3,5,6,7,8,9,10,11,12,13,15,20,21,22,23,24,30,32,33,34,35,41,44,45,50,77];
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function newChallenge() {
+            number = pickRandomNumber();
+            currentEl.textContent = String(number);
+            used = {};
+            guessEl.value = '';
+            setFeedback('', '');
+            guessEl.focus();
+        }
+
+        currentEl.textContent = String(number);
+        if (skipBtn) {
+            skipBtn.addEventListener('click', function () {
+                setFeedback('pending', '{{ t("trivia.skipped") }}');
+                newChallenge();
+            });
+        }
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var guess = String(guessEl.value || '').trim();
+            if (!guess) return;
+            setFeedback('pending', '{{ t("trivia.checking") }}');
+            fetch('/api/trivia/number/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ number: number, guess: guess })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (!data || !data.player_id) {
+                        setFeedback('bad', '{{ t("trivia.number.not_found") }}');
+                        return;
+                    }
+                    var pid = String(data.player_id);
+                    var name = String(data.name || guess);
+                    if (used[pid]) {
+                        setFeedback('bad', '{{ t("trivia.number.already_used") }}');
+                        return;
+                    }
+                    if (data.ok) {
+                        used[pid] = true;
+                        score += 1;
+                        scoreEl.textContent = String(score);
+                        setFeedback('good', '{{ t("trivia.number.correct") }}' + ' ' + name);
+                        newChallenge();
+                        return;
+                    }
+                    setFeedback('bad', '{{ t("trivia.number.wrong_number") }}' + ' ' + name);
+                })
+                .catch(function () {
+                    setFeedback('bad', '{{ t("trivia.error") }}');
+                });
+        });
+
+        newChallenge();
+    })();
+</script>
+{% endblock %}

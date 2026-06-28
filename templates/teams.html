@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('page.teams.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="teams">
+    <div class="container">
+        <h1>{{ t('teams.title') }}</h1>
+        
+        <div class="conference">
+            <h2>{{ t('conference.east') }}</h2>
+            <div class="teams-grid">
+                {% for team in teams.eastern %}
+                <a href="/team/{{ team.team_id }}" class="team-card" style="--team-primary: {{ team.team_primary }}; --team-secondary: {{ team.team_secondary }}; --team-primary-rgb: {{ team.team_primary_rgb }}; --team-secondary-rgb: {{ team.team_secondary_rgb }};">
+                    <img src="{{ team.logo }}" alt="{{ team_name(team.team_id, team.name) }}" class="team-logo">
+                    <h3>{{ team_name(team.team_id, team.name) }}</h3>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="conference">
+            <h2>{{ t('conference.west') }}</h2>
+            <div class="teams-grid">
+                {% for team in teams.western %}
+                <a href="/team/{{ team.team_id }}" class="team-card" style="--team-primary: {{ team.team_primary }}; --team-secondary: {{ team.team_secondary }}; --team-primary-rgb: {{ team.team_primary_rgb }}; --team-secondary-rgb: {{ team.team_secondary_rgb }};">
+                    <img src="{{ team.logo }}" alt="{{ team_name(team.team_id, team.name) }}" class="team-logo">
+                    <h3>{{ team_name(team.team_id, team.name) }}</h3>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

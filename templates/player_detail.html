@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+
+{% block title %}{{ player_name(player.player_id, player.name) }} - {{ team_name(team.team_id, team.name) }}{% endblock %}
+
+{% block content %}
+<section class="player-detail" style="--team-primary: {{ player.team_primary }}; --team-secondary: {{ player.team_secondary }}; --team-primary-rgb: {{ player.team_primary_rgb }}; --team-secondary-rgb: {{ player.team_secondary_rgb }};">
+    <div class="container">
+        <div class="nav-buttons">
+            {% if team.team_id %}
+            <a href="/team/{{ team.team_id }}" class="back-btn">← {{ t('common.back_to') }} {{ team_name(team.team_id, team.name) }}</a>
+            {% endif %}
+            <a href="/teams" class="back-btn">{{ t('nav.teams') }}</a>
+        </div>
+        
+        <div class="player-header">
+            {% if player.image %}
+            <img src="{{ player.image }}" alt="{{ player_name(player.player_id, player.name) }}" class="player-avatar-img">
+            {% else %}
+            <div class="player-avatar">
+                <span class="player-number-large">#{{ player.number }}</span>
+            </div>
+            {% endif %}
+            <div class="player-info">
+                <h1>{{ player_name(player.player_id, player.name) }}</h1>
+                <div class="player-meta">
+                    <span>{{ team_name(team.team_id, team.name) }}</span>
+                    <span>{{ t('player.position') }}: {{ position_name(player.position) }}</span>
+                    <span>#{{ player.number }}</span>
+                </div>
+                {% if player.twoK %}
+                <div class="twok-mini">
+                    <div class="twok-mini-top">
+                        <div class="twok-mini-title">NBA 2K26</div>
+                        {% if player.twoK.overall is not none %}
+                        <div class="twok-mini-ovr">{{ player.twoK.overall }} OVR</div>
+                        {% endif %}
+                    </div>
+                    {% if player.twoK.badges %}
+                    <div class="twok-badges" aria-label="NBA 2K26 Badges">
+                        {% for b in player.twoK.badges %}
+                        <span class="twok-badge-pill twok-tier-{{ (b.tier or 'none')|lower|replace(' ', '-') }}">
+                            <span class="twok-badge-name">{{ b.name }}</span>
+                            {% if b.tier %}<span class="twok-badge-tier">{{ b.tier }}</span>{% endif %}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% elif player.badges %}
+                <div class="twok-mini">
+                    <div class="twok-mini-top">
+                        <div class="twok-mini-title">{{ t('player.twok_ratings') }}</div>
+                        <div class="twok-mini-ovr">{{ t('common.estimated') }}</div>
+                    </div>
+                <div class="badge-grid">
+                    {% for b in player.badges %}
+                    <div class="badge badge--{{ b.category|lower }} badge-tier-{{ b.tier|lower }}">
+                        <div class="badge-top">
+                            <div class="badge-icon">
+                                {% if b.key == "finishing" %}F{% elif b.key == "shooting" %}S{% elif b.key == "playmaking" %}A{% elif "def" in b.key %}D{% else %}★{% endif %}
+                            </div>
+                            <div class="badge-name">{{ b.name }}</div>
+                        </div>
+                        <div class="badge-bottom">
+                            <div class="badge-rating">{{ b.rating }}</div>
+                            <div class="badge-tier">{{ b.tier }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if player.twoK and player.twoK.groups %}
+        <div class="stats-section">
+            <div class="twok-head">
+                <h2>{{ t('player.twok26_ratings') }}</h2>
+                {% if player.twoK.last_updated %}<div class="twok-sub">{{ player.twoK.last_updated }}</div>{% endif %}
+            </div>
+            <div class="twok-groups">
+                {% for g in player.twoK.groups %}
+                <div class="twok-group">
+                    <div class="twok-group-title">{{ g.name }}</div>
+                    <div class="twok-attrs">
+                        {% for it in g.items %}
+                        <div class="twok-attr">
+                            <div class="twok-attr-k">{{ it.short }}</div>
+                            <div class="twok-attr-v">{{ it.value }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="stats-section">
+            <h2>{{ t('player.info') }}</h2>
+            <div class="stats-boxes">
+                <div class="stat-box">
+                    <div class="stat-value">{{ player.height }}</div>
+                    <div class="stat-label">{{ t('player.height') }}</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">{{ player.weight }}</div>
+                    <div class="stat-label">{{ t('player.weight') }}</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">
+                        <span class="country-with-flag">
+                            {% if player.flag_url %}
+                            <span class="flag-wrap">
+                                <img class="flag-icon" src="{{ player.flag_url }}" alt="{{ country_name(player.country) }} flag" loading="lazy" decoding="async" width="20" height="15">
+                            </span>
+                            {% endif %}
+                            <span class="country-text">{{ country_name(player.country) }}</span>
+                        </span>
+                    </div>
+                    <div class="stat-label">{{ t('player.country') }}</div>
+                </div>
+                {% if player.birthdate %}
+                <div class="stat-box">
+                    <div class="stat-value">{{ player.birthdate }}</div>
+                    <div class="stat-label">{{ t('player.birthdate') }}</div>
+                </div>
+                {% endif %}
+                {% if player.school %}
+                <div class="stat-box">
+                    <div class="stat-value">{{ player.school }}</div>
+                    <div class="stat-label">{{ t('player.school') }}</div>
+                </div>
+                {% endif %}
+                {% if player.draft %}
+                <div class="stat-box">
+                    <div class="stat-value">{{ player.draft }}</div>
+                    <div class="stat-label">{{ t('player.draft') }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if player_previous_games %}
+        <div class="stats-section">
+            <div class="player-section-head">
+                <h2>{{ t('section.previous_games') }}</h2>
+                {% if player_previous_games_cursor %}
+                <div class="player-games-actions">
+                    <button type="button" class="btn btn-small" id="player-games-toggle" data-player="{{ player.player_id }}" data-cursor="{{ player_previous_games_cursor }}">{{ t('common.expand') }}</button>
+                    <button type="button" class="btn btn-small" id="player-games-more" style="display:none">{{ t('common.load_more') }}</button>
+                </div>
+                {% endif %}
+            </div>
+            <div class="scores-grid" id="player-previous-games-grid">
+                {% set games = player_previous_games %}
+                {% include "_game_cards.html" %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="stats-section">
+            <h2>{{ t('player.season_per_game') }} {{ player.stats.season }}</h2>
+            <div class="player-stats-grid">
+                {% for s in player.stats.season_per_game %}
+                <div class="player-stat">
+                    <div class="player-stat-label">{{ s.label }}</div>
+                    <div class="player-stat-value">{{ s.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <h2>{{ t('player.season_totals') }} {{ player.stats.season }}</h2>
+            <div class="player-stats-grid">
+                {% for s in player.stats.season_totals %}
+                <div class="player-stat">
+                    <div class="player-stat-label">{{ s.label }}</div>
+                    <div class="player-stat-value">{{ s.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <h2>{{ t('player.career_per_game') }}</h2>
+            <div class="player-stats-grid">
+                {% for s in player.stats.career_per_game %}
+                <div class="player-stat">
+                    <div class="player-stat-label">{{ s.label }}</div>
+                    <div class="player-stat-value">{{ s.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <h2>{{ t('player.career_totals') }}</h2>
+            <div class="player-stats-grid">
+                {% for s in player.stats.career_totals %}
+                <div class="player-stat">
+                    <div class="player-stat-label">{{ s.label }}</div>
+                    <div class="player-stat-value">{{ s.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if player.stats.playoffs_season_per_game %}
+        <div class="stats-section">
+            <h2>{{ t('player.playoffs_recent_per_game') }}</h2>
+            <div class="player-stats-grid">
+                {% for s in player.stats.playoffs_season_per_game %}
+                <div class="player-stat">
+                    <div class="player-stat-label">{{ s.label }}</div>
+                    <div class="player-stat-value">{{ s.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if player.stats.playoffs_season_totals %}
+        <div class="stats-section">
+            <h2>{{ t('player.playoffs_recent_totals') }}</h2>
+            <div class="player-stats-grid">
+                {% for s in player.stats.playoffs_season_totals %}
+                <div class="player-stat">
+                    <div class="player-stat-label">{{ s.label }}</div>
+                    <div class="player-stat-value">{{ s.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if player.stats.playoffs_career_per_game %}
+        <div class="stats-section">
+            <h2>{{ t('player.playoffs_career_per_game') }}</h2>
+            <div class="player-stats-grid">
+                {% for s in player.stats.playoffs_career_per_game %}
+                <div class="player-stat">
+                    <div class="player-stat-label">{{ s.label }}</div>
+                    <div class="player-stat-value">{{ s.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if player.stats.playoffs_career_totals %}
+        <div class="stats-section">
+            <h2>{{ t('player.playoffs_career_totals') }}</h2>
+            <div class="player-stats-grid">
+                {% for s in player.stats.playoffs_career_totals %}
+                <div class="player-stat">
+                    <div class="player-stat-label">{{ s.label }}</div>
+                    <div class="player-stat-value">{{ s.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+    (function () {
+        var btn = document.getElementById('player-games-toggle');
+        var moreBtn = document.getElementById('player-games-more');
+        var grid = document.getElementById('player-previous-games-grid');
+        if (!btn || !grid) return;
+
+        var initialHTML = grid.innerHTML;
+        var baseCursor = btn.getAttribute('data-cursor') || '';
+        var cursor = baseCursor;
+        var playerId = btn.getAttribute('data-player') || '';
+        var expanded = false;
+        var loading = false;
+
+        function setBusy(isBusy) {
+            loading = isBusy;
+            btn.disabled = isBusy;
+            if (moreBtn) moreBtn.disabled = isBusy;
+        }
+
+        function setExpanded(isExpanded) {
+            expanded = isExpanded;
+            btn.textContent = isExpanded ? '{{ t("common.collapse") }}' : '{{ t("common.expand") }}';
+            if (moreBtn) moreBtn.style.display = isExpanded ? '' : 'none';
+            if (moreBtn) moreBtn.textContent = '{{ t("common.load_more") }}';
+        }
+
+        function loadNext() {
+            if (!cursor) return Promise.resolve();
+            setBusy(true);
+            var url = '/api/player/' + encodeURIComponent(playerId) + '/previous-games?cursor=' + encodeURIComponent(cursor) + '&limit=12';
+            return fetch(url, { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var html = (data && data.html) ? String(data.html) : '';
+                    if (html) grid.insertAdjacentHTML('beforeend', html);
+                    cursor = (data && data.next_cursor) ? String(data.next_cursor) : '';
+                    if (!cursor && moreBtn) moreBtn.remove();
+                })
+                .finally(function () { setBusy(false); });
+        }
+
+        btn.addEventListener('click', function () {
+            if (loading) return;
+            if (!expanded) {
+                setExpanded(true);
+                btn.textContent = '{{ t("common.loading") }}';
+                loadNext().then(function () { setExpanded(true); });
+                return;
+            }
+
+            grid.innerHTML = initialHTML;
+            cursor = baseCursor;
+            setExpanded(false);
+        });
+
+        if (moreBtn) moreBtn.addEventListener('click', function () {
+            if (loading) return;
+            if (!expanded) return;
+            loadNext();
+        });
+    })();
+</script>
+{% endblock %}

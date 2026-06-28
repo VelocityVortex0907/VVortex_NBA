@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('trivia.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="game-play">
+    <div class="container">
+        <div class="nav-buttons">
+            <a href="/games" class="back-btn">← {{ t('games.back_to_games') }}</a>
+        </div>
+
+        <div class="game-play-header">
+            <h1>{{ t('trivia.title') }}</h1>
+            <p class="muted">{{ t('trivia.subtitle') }}</p>
+        </div>
+
+        <div class="trivia-card" id="trivia-card">
+            <div class="trivia-top">
+                <div class="trivia-meta">
+                    <span class="trivia-q" id="trivia-q"></span>
+                    <span class="trivia-score" id="trivia-score"></span>
+                </div>
+            </div>
+            <div class="trivia-question" id="trivia-question"></div>
+            <div class="trivia-options" id="trivia-options"></div>
+            <div class="trivia-actions">
+                <button type="button" class="btn btn-small" id="trivia-next">{{ t('trivia.next') }}</button>
+                <button type="button" class="btn btn-small btn-secondary" id="trivia-restart">{{ t('trivia.restart') }}</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    (function () {
+        var questions = [
+            { q: 'How many points is a three-pointer worth?', a: ['1', '2', '3', '4'], c: 2 },
+            { q: 'How many players from one team are on the court at a time?', a: ['3', '4', '5', '6'], c: 2 },
+            { q: 'What is the standard NBA game length (regulation)?', a: ['40 minutes', '44 minutes', '48 minutes', '60 minutes'], c: 2 },
+            { q: 'How many quarters are in an NBA game?', a: ['2', '3', '4', '5'], c: 2 },
+            { q: 'What does “FT” stand for in box scores?', a: ['Field Time', 'Free Throw', 'Fast Turnover', 'Final Timeout'], c: 1 }
+        ];
+
+        var idx = 0;
+        var score = 0;
+        var answered = false;
+
+        var qEl = document.getElementById('trivia-q');
+        var scoreEl = document.getElementById('trivia-score');
+        var questionEl = document.getElementById('trivia-question');
+        var optionsEl = document.getElementById('trivia-options');
+        var nextBtn = document.getElementById('trivia-next');
+        var restartBtn = document.getElementById('trivia-restart');
+
+        function render() {
+            var item = questions[idx];
+            answered = false;
+            qEl.textContent = (idx + 1) + '/' + questions.length;
+            scoreEl.textContent = '{{ t("trivia.score") }}: ' + score;
+            questionEl.textContent = item.q;
+            optionsEl.innerHTML = '';
+
+            item.a.forEach(function (opt, i) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'trivia-option';
+                b.textContent = opt;
+                b.addEventListener('click', function () {
+                    if (answered) return;
+                    answered = true;
+                    var ok = i === item.c;
+                    if (ok) score += 1;
+                    scoreEl.textContent = '{{ t("trivia.score") }}: ' + score;
+                    var buttons = optionsEl.querySelectorAll('.trivia-option');
+                    buttons.forEach(function (bb, bi) {
+                        if (bi === item.c) bb.classList.add('correct');
+                        if (bi === i && !ok) bb.classList.add('wrong');
+                        bb.disabled = true;
+                    });
+                });
+                optionsEl.appendChild(b);
+            });
+        }
+
+        function next() {
+            if (idx < questions.length - 1) {
+                idx += 1;
+                render();
+            } else {
+                questionEl.textContent = '{{ t("trivia.done") }}';
+                optionsEl.innerHTML = '';
+            }
+        }
+
+        function restart() {
+            idx = 0;
+            score = 0;
+            render();
+        }
+
+        nextBtn.addEventListener('click', next);
+        restartBtn.addEventListener('click', restart);
+        render();
+    })();
+</script>
+{% endblock %}

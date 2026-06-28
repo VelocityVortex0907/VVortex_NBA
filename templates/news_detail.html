@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('page.news.title') }} - NBA{% endblock %}
+
+{% block content %}
+<section class="game-detail">
+    <div class="container">
+        {% if error %}
+        <div class="game-header">
+            <div class="game-title">{{ t('section.news') }}</div>
+            <div class="game-subtitle">{{ error }}</div>
+        </div>
+        <a href="/" class="view-all">← {{ t('common.back_to_home') }}</a>
+        {% else %}
+        <div class="game-header">
+            <div class="game-title">{{ item.title }}</div>
+            {% if item.date %}
+            <div class="game-subtitle">{{ item.date.replace("T", " ").replace("Z", " UTC") }}</div>
+            {% endif %}
+        </div>
+
+        <div class="video-thumbnail" style="margin-bottom: 1.5rem;">
+            {% if item.image %}
+            <img src="{{ item.image }}" alt="{{ item.title }}" class="video-thumb-img">
+            {% endif %}
+        </div>
+
+        {% if summary_paragraphs %}
+        <div style="color:#ddd; font-size:1.05rem; margin-bottom: 1.5rem;">
+            {% for p in summary_paragraphs %}
+            <p style="margin-bottom: 0.8rem;">{{ p }}</p>
+            {% endfor %}
+        </div>
+        {% elif item.excerpt %}
+        <div style="color:#ddd; font-size:1.05rem; margin-bottom: 1.5rem;">
+            {{ item.excerpt }}
+        </div>
+        {% endif %}
+
+        <div style="color:#999; margin-bottom: 0.8rem;">
+            {{ t('news.source') }}: NBA.com
+        </div>
+        <a class="btn" href="{{ item.url }}" target="_blank" rel="noopener">{{ t('news.read_full') }} →</a>
+        <div style="margin-top: 1.5rem;">
+            <a href="/" class="view-all">← {{ t('common.back_to_home') }}</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
