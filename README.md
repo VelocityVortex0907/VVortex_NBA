@@ -18,6 +18,21 @@ python app.py
 
 ## Deployment
 
+### Render
+
+1. Push this project to GitHub
+2. Sign in to [Render](https://render.com/) and create a new `Web Service`
+3. Connect the GitHub repository
+4. Render can detect `render.yaml` automatically, or use these settings manually:
+   - Build Command: `pip install -r requirements.txt`
+   - Start Command: `gunicorn app:app`
+5. Deploy the service
+
+Notes:
+- Render provides the `PORT` environment variable automatically
+- Local development still works with `python app.py`
+- If your free service sleeps, the first request after inactivity may take a little longer
+
 ### PythonAnywhere
 
 1. Sign up at pythonanywhere.com
